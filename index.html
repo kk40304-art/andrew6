@@ -1,0 +1,1008 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="A three-level Chinese vocabulary drag-and-drop game for Andrew, based on Lesson 13."
+    />
+    <title>Andrew's Lost Phone Vocabulary Game</title>
+    <style>
+      :root {
+        --ink: #f4f1df;
+        --muted: #a8afaa;
+        --panel: rgba(8, 13, 14, 0.92);
+        --yellow: #ead245;
+        --yellow-dark: #877918;
+        --green: #6ed18b;
+        --red: #ff8074;
+        --line: rgba(255, 255, 255, 0.16);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html {
+        min-height: 100%;
+        background: #080b0c;
+        scroll-behavior: smooth;
+      }
+
+      body {
+        min-height: 100vh;
+        margin: 0;
+        background-color: #080b0c;
+        background-image: url("assets/radiation-background.png");
+        background-position: center;
+        background-repeat: no-repeat;
+        background-size: cover;
+        background-attachment: fixed;
+        color: var(--ink);
+        font-family: "Arial Narrow", Arial, sans-serif;
+      }
+
+      body::before {
+        position: fixed;
+        z-index: -1;
+        inset: 0;
+        content: "";
+        background: rgba(3, 7, 8, 0.77);
+      }
+
+      button {
+        font: inherit;
+      }
+
+      .centered-shell {
+        display: grid;
+        min-height: 100vh;
+        place-items: center;
+        padding: 36px 20px;
+      }
+
+      .intro-panel,
+      .completion-panel {
+        width: min(760px, 100%);
+        border: 1px solid rgba(234, 210, 69, 0.58);
+        border-top: 7px solid var(--yellow);
+        background: rgba(9, 14, 15, 0.94);
+        box-shadow: 0 26px 80px rgba(0, 0, 0, 0.58);
+        padding: clamp(34px, 7vw, 72px);
+        text-align: center;
+        backdrop-filter: blur(13px);
+      }
+
+      .radiation-mark {
+        display: grid;
+        width: 86px;
+        height: 86px;
+        margin: 0 auto 28px;
+        place-items: center;
+        border: 2px solid var(--yellow);
+        border-radius: 50%;
+        color: var(--yellow);
+        font-family: Arial, sans-serif;
+        font-size: 58px;
+        line-height: 1;
+        box-shadow: 0 0 38px rgba(234, 210, 69, 0.2);
+      }
+
+      .radiation-mark.safe {
+        border-color: var(--green);
+        color: var(--green);
+        font-size: 44px;
+      }
+
+      .eyebrow {
+        margin: 0 0 15px;
+        color: var(--yellow);
+        font-size: 0.75rem;
+        font-weight: 800;
+        letter-spacing: 0.22em;
+      }
+
+      .intro-panel h1,
+      .completion-panel h1 {
+        margin: 0;
+        color: #f7f4e5;
+        font-size: clamp(2.7rem, 8vw, 5.8rem);
+        font-weight: 900;
+        letter-spacing: -0.055em;
+        line-height: 0.9;
+      }
+
+      .intro-panel h1 span,
+      .completion-panel h1 span {
+        display: block;
+        color: var(--yellow);
+      }
+
+      .intro-copy {
+        max-width: 600px;
+        margin: 28px auto 0;
+        color: #c8ccc4;
+        font-family: Arial, sans-serif;
+        font-size: clamp(1rem, 2vw, 1.15rem);
+        line-height: 1.75;
+      }
+
+      .mission-stats {
+        display: flex;
+        justify-content: center;
+        margin: 30px 0;
+        border-block: 1px solid rgba(255, 255, 255, 0.13);
+      }
+
+      .mission-stats span {
+        flex: 1;
+        padding: 14px 8px;
+        color: #e1e4db;
+        font-size: 0.76rem;
+        font-weight: 800;
+        letter-spacing: 0.12em;
+      }
+
+      .mission-stats span + span {
+        border-left: 1px solid rgba(255, 255, 255, 0.13);
+      }
+
+      .action-button {
+        min-height: 52px;
+        border: 1px solid #f7e77d;
+        border-radius: 3px;
+        background: var(--yellow);
+        color: #10130d;
+        cursor: pointer;
+        padding: 0 24px;
+        font-size: 0.8rem;
+        font-weight: 900;
+        letter-spacing: 0.13em;
+        box-shadow: 0 7px 0 var(--yellow-dark);
+        transition: transform 150ms ease, background-color 150ms ease;
+      }
+
+      .action-button:hover {
+        background: #f4df57;
+        transform: translateY(-1px);
+      }
+
+      .action-button:active {
+        transform: translateY(4px);
+        box-shadow: 0 3px 0 var(--yellow-dark);
+      }
+
+      .action-button.secondary {
+        border-color: rgba(255, 255, 255, 0.32);
+        background: transparent;
+        color: #d9ddd6;
+        box-shadow: none;
+      }
+
+      .action-button.secondary:hover {
+        border-color: var(--yellow);
+        background: rgba(234, 210, 69, 0.08);
+        color: var(--yellow);
+      }
+
+      .microcopy {
+        margin: 22px 0 0;
+        color: #858c87;
+        font-family: Arial, sans-serif;
+        font-size: 0.78rem;
+      }
+
+      .completion-code {
+        display: inline-block;
+        margin-bottom: 24px;
+        border: 1px solid rgba(110, 209, 139, 0.7);
+        padding: 7px 12px;
+        color: var(--green);
+        font-size: 0.7rem;
+        font-weight: 800;
+        letter-spacing: 0.17em;
+      }
+
+      .game-frame {
+        width: min(1160px, calc(100% - 32px));
+        margin: 0 auto;
+        padding: 28px 0 24px;
+      }
+
+      .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        min-height: 70px;
+        border-bottom: 1px solid rgba(234, 210, 69, 0.5);
+      }
+
+      .brand-lockup {
+        display: flex;
+        align-items: center;
+        gap: 13px;
+      }
+
+      .brand-icon {
+        color: var(--yellow);
+        font-family: Arial, sans-serif;
+        font-size: 34px;
+      }
+
+      .brand-lockup p,
+      .brand-lockup span,
+      .level-counter {
+        margin: 0;
+        font-weight: 900;
+        letter-spacing: 0.11em;
+      }
+
+      .brand-lockup p {
+        color: #f7f4e5;
+        font-size: 0.78rem;
+      }
+
+      .brand-lockup div > span {
+        color: #999f9a;
+        font-size: 0.66rem;
+      }
+
+      .level-counter {
+        border: 1px solid rgba(234, 210, 69, 0.5);
+        padding: 9px 12px;
+        color: var(--yellow);
+        font-size: 0.68rem;
+      }
+
+      .progress-wrap {
+        margin: 20px 0 18px;
+      }
+
+      .progress-track {
+        height: 5px;
+        background: rgba(255, 255, 255, 0.13);
+      }
+
+      .progress-fill {
+        height: 100%;
+        background: var(--yellow);
+        transition: width 240ms ease;
+      }
+
+      .progress-labels {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 7px;
+        color: #828985;
+        font-size: 0.6rem;
+        font-weight: 800;
+        letter-spacing: 0.16em;
+      }
+
+      .story-panel {
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-top: 6px solid var(--yellow);
+        background: var(--panel);
+        box-shadow: 0 26px 80px rgba(0, 0, 0, 0.52);
+        backdrop-filter: blur(16px);
+      }
+
+      .story-heading {
+        display: grid;
+        grid-template-columns: 130px 1fr;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.13);
+      }
+
+      .level-badge {
+        display: grid;
+        place-items: center;
+        border-right: 1px solid rgba(255, 255, 255, 0.13);
+        background: rgba(234, 210, 69, 0.1);
+        color: var(--yellow);
+        font-size: 0.73rem;
+        font-weight: 900;
+        letter-spacing: 0.12em;
+      }
+
+      .story-heading-copy {
+        padding: 25px clamp(22px, 4vw, 42px);
+      }
+
+      .story-label {
+        margin: 0 0 6px;
+        color: var(--yellow);
+        font-size: 0.68rem;
+        font-weight: 900;
+        letter-spacing: 0.2em;
+      }
+
+      .story-heading h1 {
+        margin: 0;
+        color: #f7f4e5;
+        font-size: clamp(1.7rem, 4vw, 3.15rem);
+        font-weight: 900;
+        letter-spacing: -0.035em;
+        line-height: 1;
+      }
+
+      .story-heading-copy > span {
+        display: block;
+        margin-top: 11px;
+        color: #939a95;
+        font-family: Arial, sans-serif;
+        font-size: 0.76rem;
+      }
+
+      .instruction-bar {
+        display: flex;
+        gap: 16px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        background: rgba(255, 255, 255, 0.035);
+        padding: 12px clamp(22px, 4vw, 42px);
+        color: #aeb4ae;
+        font-family: Arial, sans-serif;
+        font-size: 0.76rem;
+        line-height: 1.5;
+      }
+
+      .instruction-bar span {
+        flex: 0 0 auto;
+        color: var(--yellow);
+        font-weight: 900;
+        letter-spacing: 0.12em;
+      }
+
+      .story-copy {
+        padding: clamp(24px, 4vw, 48px);
+        color: #eeeee6;
+        font-family: "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+        font-size: clamp(1.02rem, 2vw, 1.28rem);
+        line-height: 2.25;
+      }
+
+      .story-copy p {
+        margin: 0;
+      }
+
+      .story-copy p + p {
+        margin-top: 18px;
+      }
+
+      .story-blank {
+        display: inline-flex;
+        min-width: 76px;
+        min-height: 39px;
+        align-items: center;
+        justify-content: center;
+        margin: 0 5px;
+        border: 1px dashed rgba(234, 210, 69, 0.78);
+        border-radius: 3px;
+        background: rgba(234, 210, 69, 0.07);
+        padding: 2px 10px;
+        color: var(--yellow);
+        vertical-align: baseline;
+        cursor: pointer;
+      }
+
+      .story-blank:hover,
+      .story-blank:focus-visible {
+        border-style: solid;
+        outline: 2px solid rgba(234, 210, 69, 0.28);
+        outline-offset: 2px;
+      }
+
+      .story-blank.filled {
+        border-style: solid;
+        background: var(--yellow);
+        color: #12150e;
+        cursor: grab;
+        font-weight: 900;
+      }
+
+      .story-blank.wrong {
+        border-color: var(--red);
+        background: #9f352f;
+        color: #fff;
+        animation: warning-shake 280ms ease-in-out 2;
+      }
+
+      .story-blank.correct {
+        border-color: #83e5a0;
+        background: #25613a;
+        color: #fff;
+      }
+
+      .blank-placeholder {
+        font-family: Arial, sans-serif;
+        font-size: 0.58rem;
+        font-weight: 900;
+        letter-spacing: 0.12em;
+      }
+
+      .word-bank {
+        margin: 0 clamp(22px, 4vw, 48px);
+        border: 1px solid rgba(234, 210, 69, 0.32);
+        background: rgba(234, 210, 69, 0.045);
+      }
+
+      .bank-heading {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 20px;
+        border-bottom: 1px solid rgba(234, 210, 69, 0.25);
+        padding: 14px 18px;
+      }
+
+      .bank-heading p {
+        margin: 0;
+        color: var(--yellow);
+        font-size: 0.78rem;
+        font-weight: 900;
+        letter-spacing: 0.18em;
+      }
+
+      .bank-heading span {
+        color: #8f9691;
+        font-family: Arial, sans-serif;
+        font-size: 0.62rem;
+        font-weight: 800;
+        letter-spacing: 0.1em;
+      }
+
+      .bank-heading > span {
+        flex: 0 0 auto;
+        color: #b7bcb7;
+      }
+
+      .word-grid {
+        display: grid;
+        min-height: 118px;
+        grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
+        gap: 10px;
+        padding: 18px;
+      }
+
+      .word-tile {
+        min-height: 76px;
+        border: 1px solid rgba(255, 255, 255, 0.25);
+        border-bottom: 4px solid #6e6f59;
+        border-radius: 3px;
+        background: #f0edda;
+        color: #11140f;
+        cursor: grab;
+        padding: 9px 8px;
+        text-align: center;
+        transition: transform 150ms ease, background-color 150ms ease;
+      }
+
+      .word-tile:hover {
+        border-color: var(--yellow);
+        background: #fffbe5;
+        transform: translateY(-2px);
+      }
+
+      .word-tile.selected {
+        border-color: var(--yellow);
+        outline: 3px solid rgba(234, 210, 69, 0.34);
+        outline-offset: 2px;
+        background: var(--yellow);
+      }
+
+      .word-tile strong {
+        display: block;
+        font-family: "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+        font-size: 1.28rem;
+        line-height: 1.15;
+      }
+
+      .word-tile small {
+        display: block;
+        margin-top: 6px;
+        color: #565b52;
+        font-family: Arial, sans-serif;
+        font-size: 0.7rem;
+      }
+
+      .bank-empty {
+        grid-column: 1 / -1;
+        display: grid;
+        min-height: 80px;
+        place-items: center;
+        color: #919892;
+        font-family: Arial, sans-serif;
+        font-size: 0.78rem;
+        letter-spacing: 0.08em;
+      }
+
+      .feedback {
+        min-height: 27px;
+        margin: 19px clamp(22px, 4vw, 48px) 0;
+        color: #8f9691;
+        font-family: Arial, sans-serif;
+        font-size: 0.8rem;
+        line-height: 1.5;
+      }
+
+      .feedback.error {
+        color: #ff9188;
+      }
+
+      .feedback.success {
+        color: #7ee09a;
+      }
+
+      .action-row {
+        display: flex;
+        justify-content: flex-end;
+        gap: 12px;
+        padding: 14px clamp(22px, 4vw, 48px) 42px;
+      }
+
+      footer {
+        display: flex;
+        justify-content: space-between;
+        padding: 17px 2px 0;
+        color: #737b76;
+        font-size: 0.62rem;
+        font-weight: 800;
+        letter-spacing: 0.12em;
+      }
+
+      @keyframes warning-shake {
+        0%,
+        100% {
+          transform: translateX(0);
+        }
+        35% {
+          transform: translateX(-4px);
+        }
+        70% {
+          transform: translateX(4px);
+        }
+      }
+
+      @media (max-width: 720px) {
+        .game-frame {
+          width: min(100% - 18px, 1160px);
+          padding-top: 10px;
+        }
+
+        .brand-lockup p {
+          font-size: 0.68rem;
+        }
+
+        .brand-lockup div > span,
+        .level-counter {
+          font-size: 0.58rem;
+        }
+
+        .story-heading {
+          grid-template-columns: 1fr;
+        }
+
+        .level-badge {
+          justify-content: start;
+          border-right: 0;
+          border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+          padding: 10px 20px;
+        }
+
+        .story-heading-copy {
+          padding: 20px;
+        }
+
+        .instruction-bar {
+          display: block;
+          padding: 12px 20px;
+        }
+
+        .instruction-bar span {
+          display: block;
+          margin-bottom: 4px;
+        }
+
+        .story-copy {
+          padding: 24px 20px;
+          font-size: 1rem;
+          line-height: 2.35;
+        }
+
+        .story-blank {
+          min-width: 68px;
+          min-height: 37px;
+          margin-inline: 3px;
+          padding-inline: 7px;
+        }
+
+        .word-bank {
+          margin-inline: 12px;
+        }
+
+        .bank-heading {
+          align-items: flex-start;
+          padding: 12px;
+        }
+
+        .word-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          padding: 12px;
+        }
+
+        .action-row {
+          display: grid;
+          grid-template-columns: 1fr;
+          padding: 12px 18px 28px;
+        }
+
+        .action-row .action-button:not(.secondary) {
+          grid-row: 1;
+        }
+
+        .mission-stats span {
+          font-size: 0.62rem;
+          letter-spacing: 0.06em;
+        }
+
+        footer {
+          display: block;
+          line-height: 1.8;
+        }
+
+        footer span {
+          display: block;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          scroll-behavior: auto !important;
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.01ms !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main id="app"></main>
+
+    <script>
+      const levels = [
+        {
+          number: "01",
+          label: "MISSING PERSON",
+          title: "The Girlfriend Who Couldn’t Scream",
+          location: "02:00 · A stormy city",
+          words: [
+            ["拿走", "názǒu"],
+            ["叫", "jiào"],
+            ["健身房", "jiànshēnfáng"],
+            ["低頭", "dītóu"],
+            ["傳", "chuán"],
+            ["簡訊", "jiǎnxùn"],
+            ["生氣", "shēngqì"],
+            ["罵", "mà"],
+          ],
+          paragraphs: [
+            "凌晨兩點，小明回到家，發現女朋友消失了。沙發上只剩一隻鞋，窗戶還在風中猛烈地搖。他立刻相信，有人把她{{拿走}}了。",
+            "他{{叫}}警察封鎖整條街，又衝進她每天去的{{健身房}}。燈全黑了，跑步機卻自己動了起來，像是有人剛剛逃走。",
+            "小明在暴雨中{{低頭}}尋找腳印，一邊{{傳}}{{簡訊}}給全城的朋友：『她被綁架了！』找了五個小時，他越來越{{生氣}}，最後站在屋頂上大聲{{罵}}那個想像中的小偷。",
+            "天亮時，警察終於在隔壁陽台找到她。那位『女朋友』一直沒有呼救，因為她根本是一個充氣娃娃。早上的強風吹走了她；此刻，她還安靜地對著三十名警察微笑。",
+          ],
+        },
+        {
+          number: "02",
+          label: "LOST SIGNAL",
+          title: "The Phone That Crossed an Ocean",
+          location: "365 days · Italy → Congo",
+          words: [
+            ["義大利", "Yìdàlì"],
+            ["過", "guò"],
+            ["查", "chá"],
+            ["電", "diàn"],
+            ["功能", "gōngnéng"],
+            ["撿到", "jiǎndào"],
+            ["充電", "chōngdiàn"],
+          ],
+          paragraphs: [
+            "一年前，保羅在{{義大利}}旅行。火車門關上的一刻，他看見一隻手伸進口袋；等他轉身，手機已經被偷走。小偷把手機塞進走私貨箱，貨箱在暴風雨中墜入大海。幾個月後，它竟漂到非洲剛果。",
+            "保羅找{{過}}每一家二手店，也每天上網{{查}}位置。可是手機早已沒有{{電}}，追蹤{{功能}}像心跳一樣突然停止。地圖上最後一個紅點，永遠停在黑色的大海中央。",
+            "一年後，保羅到剛果旅行。暴雨中，他看見一個男孩{{撿到}}路上的手機。下一秒，卡車從旁邊衝過，人群接連踩上那個破碎的黑色東西。保羅突然認出熟悉的手機殼，瘋狂地推開所有人。",
+            "他用顫抖的手替手機{{充電}}。黑色螢幕忽然亮起，出現他和媽媽的照片——這真的是他的手機。它橫越半個世界，只為在主人面前被踩爛。",
+          ],
+        },
+        {
+          number: "03",
+          label: "EMPTY POCKETS",
+          title: "The Wallet That Ruined Taiwan",
+          location: "7 days · Taiwan",
+          words: [
+            ["掉", "diào"],
+            ["啦", "la"],
+            ["留下", "liúxià"],
+            ["班機", "bānjī"],
+            ["訂位", "dìngwèi"],
+            ["喔", "ō"],
+            ["糊塗", "hútú"],
+          ],
+          paragraphs: [
+            "湯姆一到桃園機場，就發現錢包{{掉}}了。他把背包翻了二十次，連襪子都拿出來檢查，卻從來沒有摸自己的褲子口袋。朋友拉著他說：『先上車{{啦}}！我們一定會找到的。』",
+            "接下來七天，他像失去人生一樣痛苦。朋友替他買牛肉麵、珍珠奶茶和車票，還把每一張收據{{留下}}。他在九份的雨中哭，在阿里山的日出前嘆氣，連夜市雞排都吃不出味道。",
+            "回國前，連{{班機}}的{{訂位}}也由朋友處理。大家安慰他：『回家再找找看{{喔}}。』湯姆望著窗外的台灣，覺得這趟旅行已經完全毀了。",
+            "十二個小時後，他回到家，把手伸進褲子口袋準備拿鑰匙——錢包就在那裡。現金、信用卡，一張都沒少。他終於明白，自己不是被偷，只是太{{糊塗}}；而朋友們替他的口袋，付完了整趟台灣旅行。",
+          ],
+        },
+      ];
+
+      const state = {
+        screen: "intro",
+        levelIndex: 0,
+        order: [],
+        placements: {},
+        selectedWord: null,
+        wrong: [],
+        feedback: "",
+        complete: false,
+      };
+
+      const app = document.getElementById("app");
+
+      function shuffle(items) {
+        const copy = [...items];
+        for (let index = copy.length - 1; index > 0; index -= 1) {
+          const randomIndex = Math.floor(Math.random() * (index + 1));
+          [copy[index], copy[randomIndex]] = [copy[randomIndex], copy[index]];
+        }
+        return copy;
+      }
+
+      function clearValidation() {
+        state.wrong = [];
+        state.feedback = "";
+      }
+
+      function startGame() {
+        state.screen = "game";
+        state.levelIndex = 0;
+        resetLevel();
+      }
+
+      function resetLevel() {
+        const level = levels[state.levelIndex];
+        state.order = shuffle(level.words.map(([word]) => word));
+        state.placements = {};
+        state.selectedWord = null;
+        state.complete = false;
+        clearValidation();
+        render();
+      }
+
+      function placeWord(word, answer) {
+        const levelWords = levels[state.levelIndex].words.map(([entry]) => entry);
+        if (state.complete || !levelWords.includes(word)) return;
+
+        Object.keys(state.placements).forEach((blank) => {
+          if (state.placements[blank] === word) delete state.placements[blank];
+        });
+        state.placements[answer] = word;
+        state.selectedWord = null;
+        clearValidation();
+        render();
+      }
+
+      function checkAnswers() {
+        const level = levels[state.levelIndex];
+        if (Object.keys(state.placements).length !== level.words.length) {
+          state.feedback = "Fill every blank before checking your answers.";
+          render();
+          return;
+        }
+
+        state.wrong = level.words
+          .map(([word]) => word)
+          .filter((word) => state.placements[word] !== word);
+
+        if (state.wrong.length) {
+          state.feedback = `${state.wrong.length} ${
+            state.wrong.length === 1 ? "blank is" : "blanks are"
+          } unstable. Move the red tiles and try again.`;
+          render();
+          return;
+        }
+
+        state.complete = true;
+        state.feedback = "Signal restored. Every word is in the correct place.";
+        render();
+      }
+
+      function nextLevel() {
+        if (state.levelIndex === levels.length - 1) {
+          state.screen = "complete";
+          render();
+          window.scrollTo({ top: 0, behavior: "smooth" });
+          return;
+        }
+
+        state.levelIndex += 1;
+        resetLevel();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+
+      function renderParagraph(paragraph) {
+        return paragraph.replace(/\{\{(.*?)\}\}/g, (_, answer) => {
+          const placed = state.placements[answer] || "";
+          const classes = ["story-blank"];
+          if (placed) classes.push("filled");
+          if (state.wrong.includes(answer)) classes.push("wrong");
+          if (state.complete && placed === answer) classes.push("correct");
+          return `<button type="button" class="${classes.join(" ")}" data-answer="${answer}" draggable="${Boolean(
+            placed && !state.complete,
+          )}" aria-label="${placed ? `${placed}. Click to remove or replace.` : "Empty vocabulary blank."}">${
+            placed || '<span class="blank-placeholder">DROP</span>'
+          }</button>`;
+        });
+      }
+
+      function renderIntro() {
+        app.innerHTML = `
+          <section class="centered-shell">
+            <div class="intro-panel">
+              <div class="radiation-mark" aria-hidden="true">☢</div>
+              <p class="eyebrow">LESSON 13 · VOCABULARY INCIDENT</p>
+              <h1>WELCOME,<span>ANDREW</span></h1>
+              <p class="intro-copy">Three dramatic stories. Twenty-two missing words. Drag every word back into the story before the signal disappears.</p>
+              <div class="mission-stats" aria-label="Mission details">
+                <span>3 STORIES</span><span>22 WORDS</span><span>1 SURVIVOR</span>
+              </div>
+              <button id="start-button" class="action-button" type="button">ENTER THE EXCLUSION ZONE</button>
+              <p class="microcopy">Drag with a mouse, or tap a tile and then a blank.</p>
+            </div>
+          </section>`;
+        document.getElementById("start-button").addEventListener("click", startGame);
+      }
+
+      function renderComplete() {
+        app.innerHTML = `
+          <section class="centered-shell">
+            <div class="completion-panel">
+              <div class="completion-code">CLEARANCE GRANTED</div>
+              <div class="radiation-mark safe" aria-hidden="true">✓</div>
+              <p class="eyebrow">ALL THREE INCIDENTS CONTAINED</p>
+              <h1>MISSION COMPLETE,<span>ANDREW</span></h1>
+              <p class="intro-copy">All 22 words survived the fallout. The girlfriend, phone, and wallet were less fortunate.</p>
+              <button id="replay-button" class="action-button" type="button">PLAY AGAIN</button>
+            </div>
+          </section>`;
+        document.getElementById("replay-button").addEventListener("click", startGame);
+      }
+
+      function renderGame() {
+        const level = levels[state.levelIndex];
+        const details = new Map(level.words);
+        const placedWords = Object.values(state.placements);
+        const available = state.order.filter((word) => !placedWords.includes(word));
+        const progress = ((state.levelIndex + (state.complete ? 1 : 0)) / levels.length) * 100;
+        const feedbackClass = state.complete ? "success" : state.wrong.length ? "error" : "";
+
+        app.innerHTML = `
+          <div class="game-frame">
+            <header class="topbar">
+              <div class="brand-lockup">
+                <span class="brand-icon" aria-hidden="true">☢</span>
+                <div><p>VOCABULARY EXCLUSION ZONE</p><span>ANDREW · LESSON 13</span></div>
+              </div>
+              <div class="level-counter">STORY ${state.levelIndex + 1} / ${levels.length}</div>
+            </header>
+            <div class="progress-wrap">
+              <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(
+                progress,
+              )}"><div class="progress-fill" style="width:${progress}%"></div></div>
+              <div class="progress-labels"><span>ENTRY</span><span>CONTAINMENT</span></div>
+            </div>
+            <section class="story-panel">
+              <div class="story-heading">
+                <div class="level-badge">LEVEL ${level.number}</div>
+                <div class="story-heading-copy">
+                  <p class="story-label">${level.label}</p>
+                  <h1>${level.title}</h1>
+                  <span>${level.location}</span>
+                </div>
+              </div>
+              <div class="instruction-bar"><span>HOW TO PLAY</span>Drag a word tile into each blank. Tap a filled blank to remove it.</div>
+              <article class="story-copy" lang="zh-Hant">
+                ${level.paragraphs.map((paragraph) => `<p>${renderParagraph(paragraph)}</p>`).join("")}
+              </article>
+              <section class="word-bank">
+                <div class="bank-heading">
+                  <div><p>WORD BANK</p><span>DRAG A TILE · OR TAP TILE → BLANK</span></div>
+                  <span>${available.length} REMAINING</span>
+                </div>
+                <div class="word-grid">
+                  ${
+                    available.length
+                      ? available
+                          .map(
+                            (word) => `<button type="button" class="word-tile ${
+                              state.selectedWord === word ? "selected" : ""
+                            }" data-word="${word}" draggable="true" aria-pressed="${
+                              state.selectedWord === word
+                            }"><strong>${word}</strong><small>${details.get(word)}</small></button>`,
+                          )
+                          .join("")
+                      : '<div class="bank-empty">All tiles placed. Check the story.</div>'
+                  }
+                </div>
+              </section>
+              <div class="feedback ${feedbackClass}" aria-live="polite">${
+                state.feedback || "The word bank is reshuffled every time you enter a story."
+              }</div>
+              <div class="action-row">
+                <button id="reset-button" class="action-button secondary" type="button">RESET STORY</button>
+                <button id="main-action" class="action-button" type="button">${
+                  state.complete
+                    ? state.levelIndex === levels.length - 1
+                      ? "FINISH MISSION"
+                      : "NEXT STORY"
+                    : "CHECK ANSWERS"
+                }</button>
+              </div>
+            </section>
+            <footer><span>☢ L13 · 我的手機掉了</span><span>VOCABULARY CONTAINMENT TRAINING</span></footer>
+          </div>`;
+
+        document.getElementById("reset-button").addEventListener("click", resetLevel);
+        document
+          .getElementById("main-action")
+          .addEventListener("click", state.complete ? nextLevel : checkAnswers);
+
+        document.querySelectorAll(".word-tile").forEach((tile) => {
+          tile.addEventListener("click", () => {
+            const word = tile.dataset.word;
+            state.selectedWord = state.selectedWord === word ? null : word;
+            render();
+          });
+          tile.addEventListener("dragstart", (event) => {
+            event.dataTransfer.setData("text/plain", tile.dataset.word);
+            event.dataTransfer.effectAllowed = "move";
+          });
+        });
+
+        document.querySelectorAll(".story-blank").forEach((blank) => {
+          blank.addEventListener("click", () => {
+            const answer = blank.dataset.answer;
+            if (state.complete) return;
+            if (state.selectedWord) {
+              placeWord(state.selectedWord, answer);
+            } else if (state.placements[answer]) {
+              delete state.placements[answer];
+              clearValidation();
+              render();
+            }
+          });
+          blank.addEventListener("dragover", (event) => event.preventDefault());
+          blank.addEventListener("drop", (event) => {
+            event.preventDefault();
+            placeWord(event.dataTransfer.getData("text/plain"), blank.dataset.answer);
+          });
+          blank.addEventListener("dragstart", (event) => {
+            const placed = state.placements[blank.dataset.answer];
+            if (placed) event.dataTransfer.setData("text/plain", placed);
+          });
+        });
+      }
+
+      function render() {
+        if (state.screen === "intro") renderIntro();
+        else if (state.screen === "complete") renderComplete();
+        else renderGame();
+      }
+
+      render();
+    </script>
+  </body>
+</html>
